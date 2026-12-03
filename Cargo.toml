@@ -1,0 +1,78 @@
+[package]
+name = "bevy_animation2"
+version = "0.1.0"
+edition = "2024"
+description = "ECS-native animation crate for Bevy Engine"
+repository = "https://github.com/rossleonardy/bevy_animation2"
+license = "MIT OR Apache-2.0"
+keywords = ["bevy", "animation", "ecs", "gamedev"]
+categories = ["game-development"]
+
+[features]
+default = ["bevy_mesh"]
+bevy_mesh = ["dep:bevy_mesh"]
+
+[dependencies]
+# Bevy (pinned to upstream main 0.20.0-dev)
+bevy_app = { git = "https://github.com/bevyengine/bevy", rev = "70ce41556e4b702b6778fee92c4e61f50e0fb854" }
+bevy_asset = { git = "https://github.com/bevyengine/bevy", rev = "70ce41556e4b702b6778fee92c4e61f50e0fb854" }
+bevy_color = { git = "https://github.com/bevyengine/bevy", rev = "70ce41556e4b702b6778fee92c4e61f50e0fb854" }
+bevy_curve = { git = "https://github.com/bevyengine/bevy", rev = "70ce41556e4b702b6778fee92c4e61f50e0fb854", features = [
+  "bevy_reflect",
+] }
+bevy_derive = { git = "https://github.com/bevyengine/bevy", rev = "70ce41556e4b702b6778fee92c4e61f50e0fb854" }
+bevy_ecs = { git = "https://github.com/bevyengine/bevy", rev = "70ce41556e4b702b6778fee92c4e61f50e0fb854" }
+bevy_math = { git = "https://github.com/bevyengine/bevy", rev = "70ce41556e4b702b6778fee92c4e61f50e0fb854" }
+bevy_mesh = { git = "https://github.com/bevyengine/bevy", rev = "70ce41556e4b702b6778fee92c4e61f50e0fb854", optional = true, features = [
+  "morph",
+] }
+bevy_platform = { git = "https://github.com/bevyengine/bevy", rev = "70ce41556e4b702b6778fee92c4e61f50e0fb854", default-features = false, features = [
+  "std",
+  "serialize",
+] }
+bevy_reflect = { git = "https://github.com/bevyengine/bevy", rev = "70ce41556e4b702b6778fee92c4e61f50e0fb854" }
+bevy_time = { git = "https://github.com/bevyengine/bevy", rev = "70ce41556e4b702b6778fee92c4e61f50e0fb854" }
+bevy_transform = { git = "https://github.com/bevyengine/bevy", rev = "70ce41556e4b702b6778fee92c4e61f50e0fb854" }
+bevy_utils = { git = "https://github.com/bevyengine/bevy", rev = "70ce41556e4b702b6778fee92c4e61f50e0fb854" }
+
+# Other
+blake3 = "1.0"
+either = "1.13"
+serde = { version = "1", features = ["derive"] }
+smallvec = { version = "1", default-features = false }
+thiserror = { version = "2", default-features = false }
+thread_local = "1"
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+uuid = { version = "1.21.0", features = ["v4", "serde"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+uuid = { version = "1.21.0", default-features = false, features = ["js", "serde"] }
+
+[dev-dependencies]
+bevy = { git = "https://github.com/bevyengine/bevy", rev = "70ce41556e4b702b6778fee92c4e61f50e0fb854" }
+chacha20 = { version = "0.10.0", default-features = false, features = ["rng"] }
+gltf = "1.4"
+itertools = "0.15"
+rand = "0.10.0"
+
+[lints.rust]
+missing_docs = "warn"
+unsafe_code = "forbid"
+unused_qualifications = "warn"
+
+[lints.clippy]
+doc_markdown = "warn"
+manual_let_else = "warn"
+match_same_arms = "warn"
+redundant_closure_for_method_calls = "warn"
+redundant_else = "warn"
+semicolon_if_nothing_returned = "warn"
+type_complexity = "allow"
+unwrap_or_default = "warn"
+needless_lifetimes = "allow"
+too_many_arguments = "allow"
+nonstandard_macro_braces = "warn"
+std_instead_of_alloc = "warn"
+alloc_instead_of_core = "warn"
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
