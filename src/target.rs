@@ -97,7 +97,7 @@ impl From<&Name> for AnimationTargetId {
 /// either end automatically keeps the relationship consistent.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Component, Reflect, FromTemplate)]
 #[reflect(Component, PartialEq, Debug, FromWorld, Clone)]
-#[relationship(relationship_target = AnimatedTargets)]
+#[relationship(relationship_target = AnimatedTargets, allow_self_referential)]
 pub struct AnimatedBy(#[entities] pub Entity);
 
 impl AnimatedBy {

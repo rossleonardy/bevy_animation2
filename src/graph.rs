@@ -284,6 +284,9 @@ pub struct CompiledBlendGraph {
     pub(crate) full_edges: Vec<Entity>,
     /// All [`AnimationClip`] asset IDs referenced by clip leaves in this tree.
     pub(crate) clip_assets: HashSet<AssetId<AnimationClip>>,
+    /// Subset of [`Self::clip_assets`] that were already loaded in [`Assets<AnimationClip>`]
+    /// during the most recent compilation.
+    pub(crate) loaded_clip_assets: HashSet<AssetId<AnimationClip>>,
     /// Per-target pruned evaluation subgraphs.
     pub(crate) target_subgraphs: HashMap<AnimationTargetId, CompiledTargetSubgraph, NoOpHash>,
     /// Number of times this graph has been compiled (useful for diagnostics & tests).
@@ -318,6 +321,7 @@ impl CompiledBlendGraph {
         self.full_edge_ranges.clear();
         self.full_edges.clear();
         self.clip_assets.clear();
+        self.loaded_clip_assets.clear();
         self.target_subgraphs.clear();
     }
 }
@@ -398,8 +402,10 @@ fn rebuild_target_subgraphs(compiled: &mut CompiledBlendGraph, clips: &Assets<An
     compiled.target_subgraphs.clear();
 
     let mut all_targets: HashSet<AnimationTargetId, NoOpHash> = HashSet::default();
+    compiled.loaded_clip_assets.clear();
     for &clip_id in &compiled.clip_assets {
         if let Some(clip) = clips.get(clip_id) {
+            compiled.loaded_clip_assets.insert(clip_id);
             clip.collect_targets(&mut all_targets);
         }
     }
@@ -574,14 +580,15 @@ fn compile_blend_graphs_impl(
     clips: Res<Assets<AnimationClip>>,
     mut clip_events: MessageReader<AssetEvent<AnimationClip>>,
 ) {
-    let mut changed_clips: HashSet<AssetId<AnimationClip>> = HashSet::default();
+    let mut added_clips: HashSet<AssetId<AnimationClip>> = HashSet::default();
+    let mut modified_clips: HashSet<AssetId<AnimationClip>> = HashSet::default();
     for ev in clip_events.read() {
         match *ev {
-            AssetEvent::Added { id }
-            | AssetEvent::Modified { id }
-            | AssetEvent::LoadedWithDependencies { id }
-            | AssetEvent::Removed { id } => {
-                changed_clips.insert(id);
+            AssetEvent::Added { id } | AssetEvent::LoadedWithDependencies { id } => {
+                added_clips.insert(id);
+            }
+            AssetEvent::Modified { id } | AssetEvent::Removed { id } => {
+                modified_clips.insert(id);
             }
             AssetEvent::Unused { .. } => {}
         }
@@ -610,13 +617,13 @@ fn compile_blend_graphs_impl(
         }
     }
 
-    if !changed_clips.is_empty() {
+    if !added_clips.is_empty() || !modified_clips.is_empty() {
         for (root_entity, root, compiled) in &roots {
             if schedule_matches(root.schedule)
-                && compiled
-                    .clip_assets
-                    .iter()
-                    .any(|id| changed_clips.contains(id))
+                && compiled.clip_assets.iter().any(|id| {
+                    modified_clips.contains(id)
+                        || (added_clips.contains(id) && !compiled.loaded_clip_assets.contains(id))
+                })
             {
                 dirty_roots.insert(root_entity);
             }

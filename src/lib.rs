@@ -119,7 +119,7 @@ impl Plugin for AnimationPlugin {
             .configure_sets(
                 PostUpdate,
                 (
-                    AnimationStage::CompileGraphs.after(AssetEventSystems),
+                    AnimationStage::CompileGraphs.before(AssetEventSystems),
                     AnimationStage::GraphControl,
                     AnimationStage::AdvanceTime,
                     AnimationStage::SampleAndMix,

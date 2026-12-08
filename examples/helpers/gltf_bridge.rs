@@ -311,16 +311,28 @@ pub fn bind_gltf_hierarchy_to_animation2(
 ) -> HashMap<Anim2TargetId, Entity> {
     let mut bound = HashMap::new();
     let mut path = Vec::new();
-    bind_recursive(
-        commands,
-        anim_root,
-        scene_root,
-        &mut path,
-        children_query,
-        names_query,
-        transforms_query,
-        &mut bound,
-    );
+    // `bevy_gltf` spawns a scene wrapper entity (`Name("Scene0")` or the glTF
+    // scene's name) as a direct child of `WorldAssetRoot`, with the glTF
+    // `scene.nodes()` as its children. Start recursion at those glTF root nodes
+    // so the computed `AnimationTargetId` paths match `load_gltf_clips`.
+    if let Ok(scene_wrappers) = children_query.get(scene_root) {
+        for wrapper in scene_wrappers.iter() {
+            if let Ok(top_nodes) = children_query.get(wrapper) {
+                for node in top_nodes.iter() {
+                    bind_recursive(
+                        commands,
+                        anim_root,
+                        node,
+                        &mut path,
+                        children_query,
+                        names_query,
+                        transforms_query,
+                        &mut bound,
+                    );
+                }
+            }
+        }
+    }
     bound
 }
 

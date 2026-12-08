@@ -717,3 +717,58 @@ fn morph_weights_blending() {
     assert!((weights[0] - 0.5).abs() < 1e-4);
     assert!((weights[1] - 0.5).abs() < 1e-4);
 }
+
+#[test]
+fn coexists_with_bevy_animation_and_supports_self_referential_animated_by() {
+    let mut app = App::new();
+    app.add_plugins((
+        bevy_app::TaskPoolPlugin::default(),
+        bevy_time::TimePlugin,
+        AssetPlugin::default(),
+        TransformPlugin,
+        bevy::animation::AnimationPlugin,
+        AnimationPlugin,
+    ));
+    app.world_mut()
+        .resource_mut::<Time<Virtual>>()
+        .set_max_delta(Duration::from_secs(2));
+    app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f32(
+        0.5,
+    )));
+    app.update();
+
+    let target_id = AnimationTargetId::from_name(&Name::new("planet"));
+    let mut clip = AnimationClip::default();
+    clip.add_curve_to_target(
+        target_id,
+        BlendableCurve::new(
+            animated_field!(Transform::translation),
+            BlendableKeyframeCurve::new([(0.0, Vec3::ZERO), (1.0, Vec3::new(4.0, 0.0, 0.0))])
+                .unwrap(),
+        ),
+    );
+    let handle = app.world_mut().resource_mut::<Assets<AnimationClip>>().add(clip);
+
+    let planet = app
+        .world_mut()
+        .spawn((
+            Transform::IDENTITY,
+            AnimationRoot::new(),
+            AnimationClipNode::new(handle),
+            target_id,
+        ))
+        .id();
+    app.world_mut().entity_mut(planet).insert(AnimatedBy(planet));
+
+    app.update();
+
+    assert_eq!(app.world().get::<AnimatedBy>(planet), Some(&AnimatedBy(planet)));
+    assert_eq!(
+        app.world()
+            .get::<TargetBindingIndex>(planet)
+            .and_then(|idx| idx.get(target_id)),
+        Some(&[planet][..]),
+    );
+    let translation = app.world().get::<Transform>(planet).unwrap().translation;
+    assert!((translation.x - 2.0).abs() < 1e-4);
+}
